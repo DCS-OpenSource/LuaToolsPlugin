@@ -59,7 +59,7 @@ end
 --- @param baseName string            Display base name shown in the UI
 --- @param categories string|string[] Category breadcrumb(s) (string or array of strings)
 --- @return nil
-function KeybindBlockBuilder:addButton(btnCmd, baseName, categories)
+function KeybindBlockBuilder:addButton(btnCmd, baseName, categories, combos, device_id)
     local cat  = norm_categories(categories)
     local base = baseName or "Unnamed"
 
@@ -71,6 +71,28 @@ function KeybindBlockBuilder:addButton(btnCmd, baseName, categories)
         name       = L(string.format("%s", base)),
         category   = cat,
     }
+    if combos then row.combos = combos end
+    if device_id then row.cockpit_device_id = device_id end
+    append_all(self.target, { row })
+end
+
+
+--- Add a toggle button block. no value, no up, only down event
+--- @param btnCmd number              Device/keybind command for the button
+--- @param baseName string            Display base name shown in the UI
+--- @param categories string|string[] Category breadcrumb(s) (string or array of strings)
+--- @return nil
+function KeybindBlockBuilder:addToggleButton(btnCmd, baseName, categories, combos, device_id)
+    local cat  = norm_categories(categories)
+    local base = baseName or "Unnamed"
+
+    local row = {
+        down       = btnCmd,
+        name       = L(string.format("%s", base)),
+        category   = cat,
+    }
+    if combos then row.combos = combos end
+    if device_id then row.cockpit_device_id = device_id end
     append_all(self.target, { row })
 end
 
