@@ -58,19 +58,21 @@ end
 --- @param btnCmd number              Device/keybind command for the button
 --- @param baseName string            Display base name shown in the UI
 --- @param categories string|string[] Category breadcrumb(s) (string or array of strings)
+--- @param combos table|nil          Optional combos table (array of {key=..., reformers=...})
+--- @param device_id number|nil       Optional cockpit device ID
+--- @param pressed boolean|nil        Optional pressed state; if true, adds a "pressed" row instead of a "down/up" row
 --- @return nil
-function KeybindBlockBuilder:addButton(btnCmd, baseName, categories, combos, device_id)
+function KeybindBlockBuilder:addButton(btnCmd, baseName, categories, combos, device_id, pressed)
     local cat  = norm_categories(categories)
     local base = baseName or "Unnamed"
 
     local row = {
-        down       = btnCmd,
-        up         = btnCmd,
-        value_down = 1.0,
-        value_up   = 0.0,
         name       = L(string.format("%s", base)),
         category   = cat,
     }
+    if pressed then row.pressed = btnCmd
+    else row.down = btnCmd; row.up = btnCmd end
+    if not pressed then row.value_down = 1.0; row.value_up = 0.0 end
     if combos then row.combos = combos end
     if device_id then row.cockpit_device_id = device_id end
     append_all(self.target, { row })
