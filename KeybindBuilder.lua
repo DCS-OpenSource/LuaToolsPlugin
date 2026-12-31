@@ -28,7 +28,8 @@ KeybindBlockBuilder.__index = KeybindBlockBuilder
 local L = _ or function(s) return s end
 
 -- Normalize categories: accept string or {strings}; wrap each with L()
-local function norm_categories(cats)
+local function norm_categories(cats, localize)
+    local L = localize or L
     assert(cats ~= nil, "categories are required per keybind (string or {strings})")
     if type(cats) == "string" then return { L(cats) } end
     local out = {}
@@ -45,11 +46,13 @@ end
 
 --- Create a new KeybindBlockBuilder.
 --- @param targetTable table Destination table to append rows into
+--- @param localize function|nil Optional profile-local translation function
 --- @return KeybindBlockBuilder builder A builder bound to targetTable.
-function KeybindBlockBuilder:new(targetTable)
+function KeybindBlockBuilder:new(targetTable, localize)
     local self = setmetatable({}, KeybindBlockBuilder)
     assert(type(targetTable) == "table", "KeybindBlockBuilder:new requires a target table")
     self.target = targetTable
+    self.localize = localize or L
     return self
 end
 
@@ -63,7 +66,8 @@ end
 --- @param pressed boolean|nil        Optional pressed state; if true, adds a "pressed" row instead of a "down/up" row
 --- @return nil
 function KeybindBlockBuilder:addButton(btnCmd, baseName, categories, combos, device_id, pressed)
-    local cat  = norm_categories(categories)
+    local L = self.localize or L
+    local cat  = norm_categories(categories, L)
     local base = baseName or "Unnamed"
 
     local row = {
@@ -85,7 +89,8 @@ end
 --- @param categories string|string[] Category breadcrumb(s) (string or array of strings)
 --- @return nil
 function KeybindBlockBuilder:addToggleButton(btnCmd, baseName, categories, combos, device_id)
-    local cat  = norm_categories(categories)
+    local L = self.localize or L
+    local cat  = norm_categories(categories, L)
     local base = baseName or "Unnamed"
 
     local row = {
@@ -105,22 +110,20 @@ end
 --- @param categories string|string[] Category breadcrumb(s) (string or array of strings)
 --- @param toggleCmd number|nil    Optional toggle command; pass nil if not needed
 --- @param labels table|nil        Labels table; uses 1-indexed keys [1] and [2]
---- @param springLoaded boolean|nil True emits a hold/release binding; otherwise only direct key-down positions
 --- @return nil
 function KeybindBlockBuilder:add2Pos(swCmd, baseName, categories, toggleCmd, labels, springLoaded)
-    local cat  = norm_categories(categories)
+    local L = self.localize or L
+    local cat  = norm_categories(categories, L)
     local base = baseName or "Unnamed"
 
     -- 1-indexed labels: [1] -> first (value 0), [2] -> second (value 1)
     local first  = (labels and labels[1]) or "OFF"
     local second = (labels and labels[2]) or "ON"
 
-    local rows = {}
-    -- Latching switches act once on key-down. Only spring controls need an up action.
-    if springLoaded then
-        rows[#rows+1] = { down = swCmd, up = swCmd, value_down = 1, value_up = 0,
-            name = L(string.format("%s - %s <> %s", base, second, first)), category = cat }
-    end
+    local rows = {
+        { down = swCmd, up = swCmd, value_down = 1, value_up = 0,
+          name = L(string.format("%s - %s <> %s", base, second, first)), category = cat },
+    }
 
     if toggleCmd then
         rows[#rows+1] = {
@@ -147,22 +150,20 @@ end
 --- @param cycleCmd number|nil Optional cycle keybind command; if nil, no cycle row is added
 --- @param labels table|nil Optional 1-indexed labels table as described above
 --- @param cycleName string|nil Optional caption for the cycle row; defaults to "CYCLE"
---- @param springLoaded boolean|nil True emits hold/center bindings; otherwise only direct key-down positions
 --- @return nil
 function KeybindBlockBuilder:add3Pos(swCmd, baseName, categories, cycleCmd, labels, cycleName, springLoaded)
-    local cat  = norm_categories(categories)
+    local L = self.localize or L
+    local cat  = norm_categories(categories, L)
     local base = baseName or "Unnamed"
     local l0 = (labels and labels[1]) or "LEFT"    -- -1
     local l1 = (labels and labels[2]) or "CENTER"  --  0
     local l2 = (labels and labels[3]) or "RIGHT"   -- +1
 
     local rows = { }
-    if springLoaded then
-        rows[#rows+1] = { down = swCmd, up = swCmd, value_down = -1, value_up = 0,
-            name = L(string.format("%s - %s <> %s", base, l0, l1)), category = cat }
-        rows[#rows+1] = { down = swCmd, up = swCmd, value_down = 1, value_up = 0,
-            name = L(string.format("%s - %s <> %s", base, l2, l1)), category = cat }
-    end
+    rows[#rows+1] =         { down = swCmd, up = swCmd, value_down = -1, value_up = 0,
+        name = L(string.format("%s - %s <> %s", base, l0, l1)), category = cat }
+    rows[#rows+1] =        { down = swCmd, up = swCmd, value_down =  1, value_up = 0,
+        name = L(string.format("%s - %s <> %s", base, l2, l1)), category = cat }
     
     if not springLoaded then
         -- Direct positions
@@ -196,8 +197,9 @@ end
 --- @param labelsByValue table     Required mapping of numeric value -> label string
 --- @return nil
 function KeybindBlockBuilder:addMultiPos(swCmd, baseName, categories, incCmd, decCmd, cycleCmd, labelsByValue)
+    local L = self.localize or L
     assert(type(labelsByValue) == "table", "addMultiPos: labelsByValue table is required")
-    local cat  = norm_categories(categories)
+    local cat  = norm_categories(categories, L)
     local base = baseName or "Unnamed"
 
     -- Collect and sort all numeric values so output order is stable
