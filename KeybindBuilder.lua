@@ -105,6 +105,7 @@ end
 --- @param categories string|string[] Category breadcrumb(s) (string or array of strings)
 --- @param toggleCmd number|nil    Optional toggle command; pass nil if not needed
 --- @param labels table|nil        Labels table; uses 1-indexed keys [1] and [2]
+--- @param springLoaded boolean|nil True emits a hold/release binding; otherwise only direct key-down positions
 --- @return nil
 function KeybindBlockBuilder:add2Pos(swCmd, baseName, categories, toggleCmd, labels, springLoaded)
     local cat  = norm_categories(categories)
@@ -114,10 +115,12 @@ function KeybindBlockBuilder:add2Pos(swCmd, baseName, categories, toggleCmd, lab
     local first  = (labels and labels[1]) or "OFF"
     local second = (labels and labels[2]) or "ON"
 
-    local rows = {
-        { down = swCmd, up = swCmd, value_down = 1, value_up = 0,
-          name = L(string.format("%s - %s <> %s", base, second, first)), category = cat },
-    }
+    local rows = {}
+    -- Latching switches act once on key-down. Only spring controls need an up action.
+    if springLoaded then
+        rows[#rows+1] = { down = swCmd, up = swCmd, value_down = 1, value_up = 0,
+            name = L(string.format("%s - %s <> %s", base, second, first)), category = cat }
+    end
 
     if toggleCmd then
         rows[#rows+1] = {
@@ -144,6 +147,7 @@ end
 --- @param cycleCmd number|nil Optional cycle keybind command; if nil, no cycle row is added
 --- @param labels table|nil Optional 1-indexed labels table as described above
 --- @param cycleName string|nil Optional caption for the cycle row; defaults to "CYCLE"
+--- @param springLoaded boolean|nil True emits hold/center bindings; otherwise only direct key-down positions
 --- @return nil
 function KeybindBlockBuilder:add3Pos(swCmd, baseName, categories, cycleCmd, labels, cycleName, springLoaded)
     local cat  = norm_categories(categories)
@@ -153,10 +157,12 @@ function KeybindBlockBuilder:add3Pos(swCmd, baseName, categories, cycleCmd, labe
     local l2 = (labels and labels[3]) or "RIGHT"   -- +1
 
     local rows = { }
-    rows[#rows+1] =         { down = swCmd, up = swCmd, value_down = -1, value_up = 0,
-        name = L(string.format("%s - %s <> %s", base, l0, l1)), category = cat }
-    rows[#rows+1] =        { down = swCmd, up = swCmd, value_down =  1, value_up = 0,
-        name = L(string.format("%s - %s <> %s", base, l2, l1)), category = cat }
+    if springLoaded then
+        rows[#rows+1] = { down = swCmd, up = swCmd, value_down = -1, value_up = 0,
+            name = L(string.format("%s - %s <> %s", base, l0, l1)), category = cat }
+        rows[#rows+1] = { down = swCmd, up = swCmd, value_down = 1, value_up = 0,
+            name = L(string.format("%s - %s <> %s", base, l2, l1)), category = cat }
+    end
     
     if not springLoaded then
         -- Direct positions
